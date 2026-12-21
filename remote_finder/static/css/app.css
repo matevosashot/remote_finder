@@ -93,6 +93,12 @@ button { font: inherit; color: inherit; }
 .seg { display: flex; background: var(--hover); border-radius: 7px; padding: 2px; }
 .seg .tb-btn { width: 32px; height: 24px; }
 .seg .tb-btn.on { background: var(--bg); box-shadow: 0 0.5px 2px rgba(0,0,0,.2); }
+/* the view switcher shows the current view; hovering opens the others over what's to its left */
+.seg-wrap { position: relative; flex: none; width: 36px; height: 28px; }
+.seg-wrap > .seg { position: absolute; top: 0; right: 0; z-index: 30; background: linear-gradient(var(--hover), var(--hover)), var(--toolbar); }
+.seg-wrap .seg .tb-btn:not(.on) { width: 0; opacity: 0; overflow: hidden; transition: width .12s .15s, opacity .12s .15s; }
+.seg-wrap:hover .seg .tb-btn, .seg-wrap:has(:focus-visible) .seg .tb-btn { width: 32px; opacity: .85; transition-delay: 0s; }
+.seg-wrap:hover > .seg { box-shadow: 0 2px 8px rgba(0,0,0,.15); }
 .size-slider { width: 90px; accent-color: var(--accent); }
 .crumbs { display: flex; align-items: center; overflow-x: auto; scrollbar-width: none; min-width: 60px; flex: 0 1 auto; white-space: nowrap; }
 .crumbs::-webkit-scrollbar { display: none; }

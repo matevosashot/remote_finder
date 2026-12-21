@@ -37,12 +37,14 @@ function buildShell() {
   el.preview = btn("preview", "Show preview pane", () => setOption("preview", !state.preview));
   el.hidden = btn("hidden", `Show hidden files (${K.mod}${K.shift}.)`, () => setOption("showHidden", !state.showHidden));
 
+  const newTab = btn("tab", "Open this folder in a new tab", () => A.openInNewTab({ path: state.path, kind: "dir" }));
   const toolbar = h("header", { class: "toolbar" },
+    newTab,
     h("div", { class: "nav-btns" }, el.back, el.fwd),
     el.crumbs,
     h("div", { class: "spacer" }),
     el.size,
-    el.viewSeg,
+    h("div", { class: "seg-wrap", title: "" }, el.viewSeg),  // shows the current view; the others on hover
     h("div", { class: "tb-group" },
       btn("newfolder", `New folder (${K.alt}${K.shift}N)`, () => A.newFolder()),
       btn("upload", "Upload files (drag & drop works too)", () => import("./upload.js").then((u) => u.pickFiles(state.path))),

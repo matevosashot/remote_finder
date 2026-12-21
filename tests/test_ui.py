@@ -281,6 +281,25 @@ def test_server_sort_follows_the_browser_collator(app):
     assert js == COLLATOR_ORDER
 
 
+def test_view_switcher_opens_on_hover_and_new_tab(app, ctx, fixture_dir):
+    seg = app.locator(".seg-wrap")
+    columns = app.locator('.seg [data-btn="columns"]')
+    assert col_width(seg) < 40 and col_width(columns) < 1  # only the current view's button
+    seg.hover()
+    expect(columns).to_be_visible()
+    app.wait_for_function("() => document.querySelector('.seg [data-btn=columns]').offsetWidth === 32")
+    columns.click()
+    expect(app.locator(".view-host")).to_have_class("view-host view-columns")
+    app.mouse.move(5, 300)
+    app.wait_for_function("() => document.querySelector('.seg [data-btn=list]').offsetWidth === 0")
+    app.keyboard.press("Alt+2")
+    with ctx.expect_page() as opened:  # the button at the top left
+        app.locator('.toolbar > [data-btn="tab"]').click()
+    tab = opened.value
+    expect(tab.locator(".statusbar")).to_contain_text("items")
+    assert tab.evaluate("() => decodeURIComponent(location.hash.slice(1))") == str(fixture_dir)
+
+
 def test_go_to_path_takes_folders_and_files(app, ctx, fixture_dir):
     def go(path):
         app.keyboard.press("Control+Shift+g")

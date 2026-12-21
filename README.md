@@ -15,7 +15,8 @@ through `ssh -L` (see [Security](#security-model)). The frontend has no build st
 - **Finder views:** Icons (with a size slider and image thumbnails), List (sortable, resizable
   columns: drag the edge right of a column to resize just that column, double-click it to fit; folders expand inline and stay expanded across reloads; Expand/Collapse All on the background
   menu), Columns, and Gallery, plus a preview pane. Drag the sidebar's and the preview pane's edges to
-  resize them (double-click to reset). Folders with 100k+ files stay fast: a big
+  resize them (double-click to reset). The view switcher shows the current view and opens on hover;
+  the button at the top left opens the folder in a new tab. Folders with 100k+ files stay fast: a big
   folder opens with its first part (4 screens), sorted and filtered on the server, with **Show More**
   / **Show All** under it; an expanded folder in list view does the same with half a screen. Sorted
   by name only those rows are stat'ed, so even slow network storage opens at once. A new sort loads
