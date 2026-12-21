@@ -67,6 +67,7 @@ export function backgroundMenu(e) {
     run: () => sortBy(key),
   });
   const writable = state.listing?.writable && !state.search;
+  const here = { path: state.path, name: state.path, kind: "dir" };
   showMenu(e.clientX, e.clientY, [
     { icon: "newfolder", label: "New Folder", run: () => A.newFolder(), disabled: !writable, shortcut: `${K.alt}${K.shift}N` },
     { icon: "newfile", label: "New Text File", run: () => A.newFolder(state.path, true), disabled: !writable },
@@ -74,8 +75,11 @@ export function backgroundMenu(e) {
     { icon: "upload", label: "Upload Folder…", run: () => import("./upload.js").then((u) => u.pickFiles(state.path, true)), disabled: !writable },
     { icon: "paste", label: state.clipboard ? `Paste ${state.clipboard.paths.length} Item(s)` : "Paste", run: () => A.paste(), disabled: !state.clipboard || !writable, shortcut: `${K.mod}V` },
     "-",
+    { icon: "tab", label: "Open in New Tab", run: () => A.openInNewTab(here), shortcut: `${K.alt}T` },
+    { label: "Open in New Browser Tab", run: () => A.openInBrowserTab(here) },
+    "-",
     { icon: "copy", label: "Copy Path of This Folder", run: () => A.copyPaths("path", []) },
-    { icon: "info", label: "Get Info", run: () => A.getInfo({ path: state.path, name: state.path, kind: "dir" }) },
+    { icon: "info", label: "Get Info", run: () => A.getInfo(here) },
     { icon: "chart", label: "Analyze Disk Usage…", run: () => openTab(duUrl(state.path)) },
     { icon: "terminal", label: "Open Terminal Here", run: () => A.terminalHere(state.path) },
     { icon: "claude", label: "Launch Claude Here", run: () => A.launchClaude(state.path) },

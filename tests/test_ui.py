@@ -301,7 +301,9 @@ def test_view_switcher_opens_on_hover_and_new_tab(app, ctx, fixture_dir):
 def test_tabs(app, fixture_dir):
     tabs = app.locator(".tabbar .tab")
     expect(app.locator(".tabbar")).to_be_hidden()  # one tab: no bar
-    app.keyboard.press("Alt+t")
+    app.locator(".list-scroll").click(button="right", position={"x": 300, "y": 500})  # the blank space's menu
+    expect(app.locator(".menu-item", has_text="Open in New Browser Tab")).to_be_visible()
+    app.locator(".menu-item", has_text="Open in New Tab").first.click()
     expect(tabs).to_have_count(2)
     item(app, fixture_dir / "sub").dblclick()
     expect(app.locator(".tabbar .tab.on")).to_have_text("sub")
