@@ -401,6 +401,10 @@ def test_resize_list_columns(app, fixture_dir):
     assert scroller.evaluate("e => e.scrollWidth > e.clientWidth")
     scroller.evaluate("e => e.scrollLeft = 300")  # the header follows the rows sideways
     app.wait_for_function("() => document.querySelector('.list-header').scrollLeft === 300")
+    header.hover()
+    app.mouse.wheel(0, -200)  # the wheel over the header scrolls sideways, for a mouse
+    app.wait_for_function("() => document.querySelector('.list-scroll').scrollLeft === 100")
+    app.wait_for_function("() => document.querySelector('.list-header').scrollLeft === 100")
     app.reload()
     expect(item(app, fixture_dir / "hello.py")).to_be_visible()
     assert abs(widths()[2] - (before[2] + 60)) <= 2  # remembered

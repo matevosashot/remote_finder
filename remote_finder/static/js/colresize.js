@@ -25,6 +25,7 @@ export class ColumnWidths {
 
   /** Put grips on a freshly rendered header whose cells are .col-<key> in this order. */
   decorate(header, keys) {
+    if (this.header !== header) header.addEventListener("wheel", (e) => this.wheel(e), { passive: false });
     Object.assign(this, { header, keys });
     for (const key of keys) {
       header.querySelector(`.col-${key}`)?.append(h("span", {
@@ -37,6 +38,14 @@ export class ColumnWidths {
     header.append(h("div", { class: "col-fill" }));  // room for the rows' scrollbar when scrolled right
     this.layout();
     this.onScroll();
+  }
+
+  /** The wheel over the header scrolls the rows sideways, for a mouse without a sideways wheel. */
+  wheel(e) {
+    const s = this.scroller;
+    if (!s || s.scrollWidth <= s.clientWidth) return;
+    e.preventDefault();
+    s.scrollLeft += Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY;
   }
 
   cell(key) { return this.header?.querySelector(`.col-${key}`); }
