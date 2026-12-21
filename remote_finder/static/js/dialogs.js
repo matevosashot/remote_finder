@@ -132,7 +132,8 @@ export function downloadChoice(n) {
 export function promptDialog(title, value = "", { ok = "OK", label = "" } = {}) {
   return modal((close) => {
     const input = h("input", { class: "text", value, autofocus: true, spellcheck: false });
-    input.addEventListener("keydown", (e) => { if (e.key === "Enter") close(input.value); });
+    // preventDefault: focus goes back to the button that opened the dialog, which this Enter would press again
+    input.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); close(input.value); } });
     input.addEventListener("focus", () => input.select(), { once: true });  // a pasted path replaces it
     return [h("h3", {}, title), label ? h("label", {}, label) : null, input,
       h("div", { class: "dialog-buttons" },

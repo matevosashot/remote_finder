@@ -287,11 +287,13 @@ def test_go_to_path_takes_folders_and_files(app, ctx, fixture_dir):
         app.locator(".dialog input").fill(str(path))
         app.keyboard.press("Enter")
 
-    app.keyboard.press("Control+Shift+g")  # the current path comes selected, so typing replaces it
+    app.click('[data-btn="goto"]')  # the current path comes selected, so typing replaces it
     expect(app.locator(".dialog input")).to_have_value(str(fixture_dir))
     app.keyboard.type(str(fixture_dir / "sub"))
-    app.keyboard.press("Enter")
+    app.keyboard.press("Enter")  # closes it, and doesn't press the button again
     wait_until(lambda: hash_path(app) == str(fixture_dir / "sub"))
+    app.wait_for_timeout(200)
+    expect(app.locator(".dialog")).to_have_count(0)
     with ctx.expect_page() as opened:
         go(fixture_dir / "hello.py")
     wait_until(lambda: hash_path(app) == str(fixture_dir))

@@ -175,7 +175,7 @@ async function settingsDialog() {
         h("button", { class: "btn", onclick: () => close(null) }, "Cancel"),
         h("button", { class: "btn primary", onclick: () => close({ loadAll: all.checked, pageFiles: count(page), subPageFiles: count(sub) }) }, "Save")),
     ];
-  }, { onKey: (e, close) => { if (e.key === "Enter" && e.target.tagName === "INPUT") e.target.closest(".dialog").querySelector(".btn.primary").click(); } });
+  }, { onKey: (e, close) => { if (e.key === "Enter" && e.target.tagName === "INPUT") { e.preventDefault(); e.target.closest(".dialog").querySelector(".btn.primary").click(); } } });
   if (!out) return;
   for (const [k, v] of Object.entries(out)) setOption(k, v);
   saveSettingsNow();
