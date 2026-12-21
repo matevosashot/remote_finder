@@ -287,7 +287,10 @@ def test_go_to_path_takes_folders_and_files(app, ctx, fixture_dir):
         app.locator(".dialog input").fill(str(path))
         app.keyboard.press("Enter")
 
-    go(fixture_dir / "sub")
+    app.keyboard.press("Control+Shift+g")  # the current path comes selected, so typing replaces it
+    expect(app.locator(".dialog input")).to_have_value(str(fixture_dir))
+    app.keyboard.type(str(fixture_dir / "sub"))
+    app.keyboard.press("Enter")
     wait_until(lambda: hash_path(app) == str(fixture_dir / "sub"))
     with ctx.expect_page() as opened:
         go(fixture_dir / "hello.py")
