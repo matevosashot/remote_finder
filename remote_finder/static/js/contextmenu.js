@@ -20,6 +20,7 @@ export function itemMenu(e, entry) {
   showMenu(e.clientX, e.clientY, [
     { icon: "open", label: "Open", run: () => A.openSelected(), shortcut: `${K.mod}O` },
     { icon: "tab", label: "Open in New Tab", run: () => A.openSeveralInTabs(sel) },
+    single?.kind === "dir" ? { label: "Open in New Browser Tab", run: () => A.openInBrowserTab(single) } : null,
     { icon: "eye", label: "Quick Look", run: () => import("./quicklook.js").then((q) => q.quickLook()), shortcut: "Space" },
     canEdit(single) ? { icon: "edit", label: "Edit", run: () => A.edit(single), shortcut: `${K.mod}E` } : null,
     inSearch && single ? { icon: "goto", label: "Show in Enclosing Folder", run: () => A.revealInFolder(single.path) } : null,
@@ -98,6 +99,7 @@ export function bookmarkMenu(e, path) {
   showMenu(e.clientX, e.clientY, [
     { icon: "open", label: "Open", run: () => import("./nav.js").then((n) => n.navigate(path)) },
     { icon: "tab", label: "Open in New Tab", run: () => A.openInNewTab({ path, kind: "dir" }) },
+    { label: "Open in New Browser Tab", run: () => A.openInBrowserTab({ path, kind: "dir" }) },
     { icon: "copy", label: "Copy Path", run: () => A.copyPaths("path", [{ path, name: path }]) },
     { icon: "chart", label: "Analyze Disk Usage…", run: () => openTab(duUrl(path)) },
     { icon: "terminal", label: "Open Terminal Here", run: () => A.terminalHere(path) },
@@ -120,6 +122,7 @@ export function crumbMenu(e, path) {
   showMenu(e.clientX, e.clientY, [
     { icon: "open", label: "Open", run: () => import("./nav.js").then((n) => n.navigate(path)), disabled: path === state.path },
     { icon: "tab", label: "Open in New Tab", run: () => A.openInNewTab(dir) },
+    { label: "Open in New Browser Tab", run: () => A.openInBrowserTab(dir) },
     "-",
     { icon: "copy", label: "Copy Path", run: () => A.copyPaths("path", [dir]) },
     "-",

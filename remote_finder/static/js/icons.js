@@ -70,6 +70,8 @@ export const ICONS = {
   star: `<svg viewBox="0 0 16 16"><path d="M2 3.5a1 1 0 0 1 1-1h3l1.5 1.5H13a1 1 0 0 1 1 1V12a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1z" fill="none" stroke="currentColor" stroke-width="1.4"/></svg>`,
   dockBottom: `<svg viewBox="0 0 16 16"><rect x="1.5" y="2" width="13" height="12" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.3"/><rect x="1.5" y="9" width="13" height="5" fill="currentColor" opacity=".6"/></svg>`,
   dockRight: `<svg viewBox="0 0 16 16"><rect x="1.5" y="2" width="13" height="12" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.3"/><rect x="9" y="2" width="5.5" height="12" fill="currentColor" opacity=".6"/></svg>`,
+  plus: `<svg viewBox="0 0 16 16"><path d="M8 3.5v9M3.5 8h9" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>`,
+  newtab: `<svg viewBox="0 0 16 16"><path d="M1.8 13.5V4a1 1 0 0 1 1-1h3.4l1.2 2h5.8a1 1 0 0 1 1 1v7.5a1 1 0 0 1-1 1H2.8a1 1 0 0 1-1-1zM8 7.5v4.5M5.8 9.8h4.4" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
   close: `<svg viewBox="0 0 16 16"><path d="M4 4l8 8M12 4l-8 8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>`,
   cd: `<svg viewBox="0 0 16 16"><path d="M2 8h9M8 4.5L11.5 8 8 11.5M14 3v10" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
   restart: `<svg viewBox="0 0 16 16"><path d="M13 8a5 5 0 1 1-1.5-3.6M13 2.5v3h-3" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>`,

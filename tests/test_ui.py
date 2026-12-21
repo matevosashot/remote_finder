@@ -293,11 +293,95 @@ def test_view_switcher_opens_on_hover_and_new_tab(app, ctx, fixture_dir):
     app.mouse.move(5, 300)
     app.wait_for_function("() => document.querySelector('.seg [data-btn=list]').offsetWidth === 0")
     app.keyboard.press("Alt+2")
-    with ctx.expect_page() as opened:  # the button at the top left
-        app.locator('.toolbar > [data-btn="tab"]').click()
-    tab = opened.value
-    expect(tab.locator(".statusbar")).to_contain_text("items")
-    assert tab.evaluate("() => decodeURIComponent(location.hash.slice(1))") == str(fixture_dir)
+    app.locator('.toolbar > [data-btn="newtab"]').click()  # the button at the top left: a tab of this folder
+    expect(app.locator(".tabbar .tab")).to_have_count(2)
+    expect(app.locator(".tabbar .tab.on")).to_have_text(fixture_dir.name)
+
+
+def test_tabs(app, fixture_dir):
+    tabs = app.locator(".tabbar .tab")
+    expect(app.locator(".tabbar")).to_be_hidden()  # one tab: no bar
+    app.keyboard.press("Alt+t")
+    expect(tabs).to_have_count(2)
+    item(app, fixture_dir / "sub").dblclick()
+    expect(app.locator(".tabbar .tab.on")).to_have_text("sub")
+    tabs.nth(0).click()  # each tab keeps its folder and its own history
+    wait_until(lambda: hash_path(app) == str(fixture_dir))
+    expect(app.locator('[data-btn="back"]')).to_be_disabled()
+    item(app, fixture_dir / "hello.py").click()
+    app.keyboard.press("Control+c")  # copy here, paste in the other tab
+    app.keyboard.press("Alt+Shift+ArrowRight")
+    wait_until(lambda: hash_path(app) == str(fixture_dir / "sub"))
+    app.locator(".list-scroll").focus()
+    app.keyboard.press("Control+v")
+    try:
+        expect(item(app, fixture_dir / "sub" / "hello.py")).to_be_visible()
+        app.click('[data-btn="back"]')
+        wait_until(lambda: hash_path(app) == str(fixture_dir))
+        app.click('[data-btn="fwd"]')
+        wait_until(lambda: hash_path(app) == str(fixture_dir / "sub"))
+        tabs.nth(0).click()  # its selection came back with it
+        wait_until(lambda: selected_names(app) == ["hello.py"])
+        app.reload()  # the tabs survive a reload
+        expect(tabs).to_have_count(2)
+        expect(app.locator(".tabbar .tab.on")).to_have_text(fixture_dir.name)
+        app.keyboard.press("Alt+w")
+        expect(app.locator(".tabbar")).to_be_hidden()
+        wait_until(lambda: hash_path(app) == str(fixture_dir / "sub"))
+    finally:
+        (fixture_dir / "sub" / "hello.py").unlink(missing_ok=True)
+
+
+def test_drop_on_a_tab_moves_into_its_folder(app, fixture_dir):
+    (fixture_dir / "moveme.txt").write_text("m")
+    try:
+        app.keyboard.press("Alt+t")
+        item(app, fixture_dir / "sub").dblclick()
+        app.locator(".tabbar .tab").nth(0).click()
+        wait_until(lambda: hash_path(app) == str(fixture_dir))
+        item(app, fixture_dir / "moveme.txt").click()  # a selected row drags
+        item(app, fixture_dir / "moveme.txt").drag_to(app.locator(".tabbar .tab").nth(1))
+        wait_until(lambda: (fixture_dir / "sub" / "moveme.txt").exists())
+        assert not (fixture_dir / "moveme.txt").exists()
+        # holding a drag over a tab opens it, so the item can go into a folder there
+        (fixture_dir / "moveme.txt").write_text("m")
+        app.locator(".tabbar .tab").nth(1).click()
+        app.locator(".tabbar .tab").nth(0).click()  # re-list, with moveme.txt back
+        row = item(app, fixture_dir / "moveme.txt")
+        row.click()
+        box, tab = row.bounding_box(), app.locator(".tabbar .tab").nth(1).bounding_box()
+        app.mouse.move(box["x"] + 40, box["y"] + 10)
+        app.mouse.down()
+        app.mouse.move(box["x"] + 60, box["y"] + 20, steps=4)
+        app.mouse.move(tab["x"] + 40, tab["y"] + 10, steps=6)
+        for _ in range(8):  # keep the drag alive over the tab
+            app.wait_for_timeout(120)
+            app.mouse.move(tab["x"] + 42, tab["y"] + 11)
+            app.mouse.move(tab["x"] + 40, tab["y"] + 10)
+        wait_until(lambda: hash_path(app) == str(fixture_dir / "sub"))
+        deeper = item(app, fixture_dir / "sub" / "deeper").bounding_box()
+        app.mouse.move(deeper["x"] + 60, deeper["y"] + 10, steps=6)
+        app.mouse.up()
+        wait_until(lambda: (fixture_dir / "sub" / "deeper" / "moveme.txt").exists())
+    finally:
+        (fixture_dir / "sub" / "deeper" / "moveme.txt").unlink(missing_ok=True)
+        (fixture_dir / "moveme.txt").unlink(missing_ok=True)
+        (fixture_dir / "sub" / "moveme.txt").unlink(missing_ok=True)
+
+
+def test_clipboard_is_shared_by_browser_tabs(app, ctx, server, fixture_dir):
+    other = ctx.new_page()
+    other.goto(f"{server}/#{fixture_dir / 'sub'}")
+    expect(other.locator(".statusbar")).to_contain_text("item")
+    item(app, fixture_dir / "data.json").click()
+    app.keyboard.press("Control+c")
+    other.bring_to_front()
+    other.locator(".view-bg").first.focus()
+    other.keyboard.press("Control+v")
+    try:
+        expect(item(other, fixture_dir / "sub" / "data.json")).to_be_visible()
+    finally:
+        (fixture_dir / "sub" / "data.json").unlink(missing_ok=True)
 
 
 def test_go_to_path_takes_folders_and_files(app, ctx, fixture_dir):

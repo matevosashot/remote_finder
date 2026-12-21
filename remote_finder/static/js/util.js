@@ -159,14 +159,15 @@ export function downloadBlob(blob, name) {
 
 /** localStorage with a namespace and JSON values; never throws (private mode, quota). */
 export const store = {
+  key: (key) => `remote-finder.${key}`,
   get(key, fallback) {
     try {
-      const v = localStorage.getItem(`remote-finder.${key}`);
+      const v = localStorage.getItem(store.key(key));
       return v == null ? fallback : JSON.parse(v);
     } catch { return fallback; }
   },
   set(key, value) {
-    try { localStorage.setItem(`remote-finder.${key}`, JSON.stringify(value)); } catch {}
+    try { localStorage.setItem(store.key(key), JSON.stringify(value)); } catch {}
   },
 };
 

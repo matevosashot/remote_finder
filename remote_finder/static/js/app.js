@@ -12,6 +12,7 @@ import { bindDropTarget, bindItems } from "./selection.js";
 import { loadSettings, saveSettingsNow, setOption } from "./settings.js";
 import { initSidebar } from "./sidebar.js";
 import { emit, on, selectedEntries, state } from "./state.js";
+import { initTabs, newTab } from "./tabs.js";
 import { initTerminal, toggleTerminal } from "./terminal.js";
 import { K, ancestors, basename, fmtSize, h, isInside } from "./util.js";
 import { moreControls } from "./views/common.js";
@@ -37,9 +38,8 @@ function buildShell() {
   el.preview = btn("preview", "Show preview pane", () => setOption("preview", !state.preview));
   el.hidden = btn("hidden", `Show hidden files (${K.mod}${K.shift}.)`, () => setOption("showHidden", !state.showHidden));
 
-  const newTab = btn("tab", "Open this folder in a new tab", () => A.openInNewTab({ path: state.path, kind: "dir" }));
   const toolbar = h("header", { class: "toolbar" },
-    newTab,
+    btn("newtab", "New Tab (Alt+T)", () => newTab()),
     h("div", { class: "nav-btns" }, el.back, el.fwd),
     el.crumbs,
     h("div", { class: "spacer" }),
@@ -64,7 +64,8 @@ function buildShell() {
   el.statusR = h("span", {});
   const gear = h("button", { class: "status-gear", title: "Settings", html: ICONS.gear, onclick: settingsDialog });
   const status = h("footer", { class: "statusbar" }, gear, el.statusL, h("div", { class: "spacer" }), el.statusR);
-  document.body.append(h("div", { class: "app" }, toolbar, h("div", { class: "main-area" },
+  el.tabs = h("nav", { class: "tabbar", hidden: true });
+  document.body.append(h("div", { class: "app" }, toolbar, el.tabs, h("div", { class: "main-area" },
     el.sidebar, panelEdge(el.sidebar, "pane.sidebarWidth", { min: 130, max: () => innerWidth * 0.4 }), el.workspace), status));
 }
 
@@ -89,8 +90,8 @@ function syncToolbar() {
   el.size.value = state.iconSize;
   el.preview.classList.toggle("on", state.preview);
   el.hidden.classList.toggle("on", state.showHidden);
-  el.back.disabled = state.historyIdx <= 1;
-  el.fwd.disabled = state.historyIdx >= state.historyMax;
+  el.back.disabled = !state.tab.back.length;
+  el.fwd.disabled = !state.tab.fwd.length;
   el.pane.hidden = !state.preview || effectiveView() === "columns" || effectiveView() === "gallery";
 }
 
@@ -258,14 +259,16 @@ async function main() {
   const [home] = await Promise.all([
     window.RF_BOOT?.home || get("/api/home").catch(() => ({ home: "/", user: "", host: "" })), loadSettings()]);
   Object.assign(state, home);
+  A.shareClipboard();
   get("/api/disks").then((d) => { state.disks = d; emit("disks"); updateStatus(); }).catch(() => {});
   initSidebar(el.sidebar);
   initTerminal(el.workspace);
   initKeyboard({ getView: () => view, focusSearch: () => { el.search.focus(); el.search.select(); } });
   wire();
   setView(effectiveView());
-  state.historyIdx = state.historyMax = 1;
+  state.historyIdx = history.state?.idx || 1;
   const start = pathFromHash() || state.home;
+  initTabs(el.tabs, start);
   try {
     await navigate(start, { push: false });
   } catch {
@@ -273,7 +276,7 @@ async function main() {
     const parent = start.replace(/\/[^/]*$/, "") || "/";
     await navigate(parent, { push: false, select: start }).catch(() => navigate(state.home, { push: false }));
   }
-  history.replaceState({ idx: 1 }, "", location.href);
+  history.replaceState({ idx: state.historyIdx }, "", location.href);
   el.viewHost.querySelector(".view-bg")?.focus();
   import("./update.js").then((u) => u.checkForUpdate(document.querySelector(".toolbar")));
   import("./fileservers.js").then((f) => f.connectFileServers());

@@ -16,7 +16,12 @@ through `ssh -L` (see [Security](#security-model)). The frontend has no build st
   columns: drag the edge right of a column to resize just that column, double-click it to fit; folders expand inline and stay expanded across reloads; Expand/Collapse All on the background
   menu), Columns, and Gallery, plus a preview pane. Drag the sidebar's and the preview pane's edges to
   resize them (double-click to reset). The view switcher shows the current view and opens on hover;
-  the button at the top left opens the folder in a new tab. Folders with 100k+ files stay fast: a big
+  the button at the top left opens a new tab of the folder.
+- **Tabs** inside the window, like Finder's: each keeps its own folder, Back/Forward history and
+  selection, and they survive a reload. The bar shows once there are two; drop items on a tab to
+  move them into its folder, or hold the drag there to open it. Folders' "Open in New Tab" opens one
+  here ("Open in New Browser Tab" for a separate browser tab). Copy / Cut and Paste work between
+  tabs, and between browser tabs of the same server too. Folders with 100k+ files stay fast: a big
   folder opens with its first part (4 screens), sorted and filtered on the server, with **Show More**
   / **Show All** under it; an expanded folder in list view does the same with half a screen. Sorted
   by name only those rows are stat'ed, so even slow network storage opens at once. A new sort loads
@@ -132,11 +137,13 @@ Ctrl means ⌘ on a Mac.
 | Space | Quick Look |
 | Enter | Rename |
 | Ctrl+O / Ctrl+↓ / double-click | Open (Ctrl+double-click a folder: new tab) |
+| Alt+T / Alt+W | New tab / close tab |
+| Alt+Shift+← / → | Previous / next tab |
 | Ctrl+↑ / Backspace | Enclosing folder |
 | Ctrl+[ / Ctrl+] | Back / forward |
 | Delete / Ctrl+Backspace | Delete (asks first; there is no trash) |
 | Alt+Shift+N | New folder |
-| Ctrl+C / X / V | Copy / cut / paste files |
+| Ctrl+C / X / V | Copy / cut / paste files (across tabs and browser tabs) |
 | Ctrl+Alt+C | Copy path |
 | Ctrl+I | Get Info |
 | Ctrl+E | Edit |
@@ -147,7 +154,7 @@ Ctrl means ⌘ on a Mac.
 | Ctrl+Shift+. | Show hidden files |
 | Ctrl+` | Terminal |
 
-Browsers reserve Ctrl+1…9 and Ctrl+Shift+N, hence Alt for views and new folder.
+Browsers reserve Ctrl+1…9, Ctrl+T, Ctrl+W, Ctrl+Tab and Ctrl+Shift+N, hence Alt for views, tabs and new folder.
 
 On the disk usage page:
 

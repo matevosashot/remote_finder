@@ -8,6 +8,7 @@ import { quickOpen } from "./quickopen.js"; // static: a lazy import would drop 
 import { clearSelection, selectAll, typeSelect } from "./selection.js";
 import { setOption } from "./settings.js";
 import { state } from "./state.js";
+import { closeTab, cycleTab, newTab } from "./tabs.js";
 import { canEdit, dirname, join, mod, openTab } from "./util.js";
 
 const VIEW_KEYS = ["icons", "list", "columns", "gallery"]; // Alt+1..4
@@ -32,6 +33,10 @@ export function initKeyboard({ getView, focusSearch }) {
     if (mod(e) && e.shiftKey && k.toLowerCase() === "g") { handled(); return goToPath(); }
     if (e.altKey && e.shiftKey && e.code === "KeyN") { handled(); return A.newFolder(); }
     if (e.altKey && !mod(e) && /^Digit[1-4]$/.test(e.code)) { handled(); return setOption("view", VIEW_KEYS[+e.code.slice(-1) - 1]); }
+    // tabs: Alt+T new, Alt+W close, Alt+Shift+Left/Right switch (the browser keeps Ctrl+T, Ctrl+W, Ctrl+Tab)
+    if (e.altKey && !mod(e) && !e.shiftKey && e.code === "KeyT") { handled(); return newTab(); }
+    if (e.altKey && !mod(e) && !e.shiftKey && e.code === "KeyW") { handled(); return closeTab(); }
+    if (e.altKey && e.shiftKey && !mod(e) && (k === "ArrowLeft" || k === "ArrowRight")) { handled(); return cycleTab(k === "ArrowLeft" ? -1 : 1); }
 
     if (mod(e)) {
       const low = k.toLowerCase();

@@ -35,8 +35,8 @@ export const state = {
   sizing: null,           // folder sizes being calculated: path -> bytes so far (null when idle)
   disks: [],
   bookmarks: [],
-  historyIdx: 0,
-  historyMax: 0,
+  tab: { path: "/", back: [], fwd: [], sel: [] },  // the active tab (tabs.js): its Back / Forward lists
+  historyIdx: 0,          // the browser history entry we are on, to tell its back from its forward
 };
 
 export const selectedEntries = () => state.items.filter((it) => state.selection.has(it.path));

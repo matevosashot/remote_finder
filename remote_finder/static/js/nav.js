@@ -149,7 +149,11 @@ function streamListing(path, { offset = 0, limit = null, include = [], q = state
 /** Names of `paths` that sit directly in `dir`, for streamListing's include. */
 const namesIn = (dir, paths) => paths.filter((p) => dirname(p) === dir).map((p) => p.slice(dir === "/" ? 1 : dir.length + 1));
 
-/** Go to a folder. opts: {push=true, select: path|[paths], fromPop} */
+/**
+ * Go to a folder. opts: {push=true, select: path|[paths], quiet, record}. `push: false` replaces the
+ * address instead of adding to the history; `record` still puts it on the tab's Back list; `quiet`
+ * only toasts a failure.
+ */
 export async function navigate(path, opts = {}) {
   const token = ++loadToken;
   loading = path;
@@ -173,7 +177,7 @@ export async function navigate(path, opts = {}) {
     listing = await Promise.race([arrived, done]);
   } catch (e) {
     if (token === loadToken && !aborted(e)) { loading = null; toastError(e); }
-    if (opts.fromPop || aborted(e)) return;
+    if (opts.quiet || aborted(e)) return;
     throw e;
   }
   if (token !== loadToken) return;
@@ -185,6 +189,11 @@ export async function navigate(path, opts = {}) {
   });
   loading = null;
   exitSearch(false);
+  const prev = state.path;
+  if ((opts.push !== false || opts.record) && prev !== listing.path) {
+    state.tab.back.push(prev);
+    state.tab.fwd = [];
+  }
   state.path = listing.path;
   state.listing = listing;
   state.filter = "";
@@ -195,11 +204,12 @@ export async function navigate(path, opts = {}) {
   state.selection = new Set(select);
   state.anchor = state.focus = select[0] || null;
 
+  // each tab keeps its own Back and Forward lists; the browser's history only carries the
+  // browser's (or the mouse's) back and forward buttons to them
   if (opts.push !== false) {
     state.historyIdx = (state.historyIdx || 0) + 1;
-    state.historyMax = state.historyIdx;
     history.pushState({ idx: state.historyIdx }, "", folderUrl(listing.path));
-  } else if (!opts.fromPop) {
+  } else {
     history.replaceState({ idx: state.historyIdx }, "", folderUrl(listing.path));
   }
   document.title = `${listing.path === "/" ? "/" : listing.path.split("/").pop()} — Remote Finder`;
@@ -287,8 +297,18 @@ export function goUp() {
   const from = loading ?? state.path;
   if (from !== "/") navigate(dirname(from));
 }
-export const goBack = () => state.historyIdx > 1 && history.back();
-export const goForward = () => state.historyIdx < state.historyMax && history.forward();
+
+/** Back or forward in the active tab; false when there is nowhere to go. */
+function step(from, to) {
+  const t = state.tab;
+  if (!t[from].length) return false;
+  const path = t[from].pop();
+  t[to].push(loading ?? state.path);
+  navigate(path, { push: false, quiet: true });
+  return true;
+}
+export const goBack = () => step("back", "fwd");
+export const goForward = () => step("fwd", "back");
 
 export function pathFromHash() {
   const raw = location.hash.slice(1);
@@ -297,10 +317,17 @@ export function pathFromHash() {
 }
 
 window.addEventListener("popstate", (e) => {
-  const p = pathFromHash();
-  if (!p) return;
-  state.historyIdx = e.state?.idx ?? state.historyIdx;
-  navigate(p, { push: false, fromPop: true });
+  const idx = e.state?.idx;
+  if (idx == null) {
+    // a path typed into the address bar
+    const p = pathFromHash();
+    state.historyIdx++;
+    if (p) navigate(p, { push: false, record: true, quiet: true });
+    return;
+  }
+  const back = idx < state.historyIdx;
+  state.historyIdx = idx;
+  if (!(back ? goBack() : goForward())) history.replaceState({ idx }, "", folderUrl(state.path));
 });
 
 /** Re-read the current folder (and expanded children) keeping selection/scroll. */

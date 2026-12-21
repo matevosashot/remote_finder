@@ -1,10 +1,11 @@
 // Every user operation lives here so the context menu, toolbar and keyboard share them.
-import { editorUrl, entryUrl, folderUrl, get, post, qs, rawUrl, tailUrl } from "./api.js";
+import { editorUrl, entryUrl, get, post, qs, rawUrl, tailUrl } from "./api.js";
 import { confirmDialog, downloadChoice, modal, resolveConflicts, runJob, toast, toastError } from "./dialogs.js";
 import { navigate, refresh } from "./nav.js";
 import { draggedPaths } from "./selection.js";
 import { emit, selectedEntries, state } from "./state.js";
-import { K, basename, clickLink, copyText, dirname, fmtDateFull, fmtSize, h, isInside, join, kindLabel, mod, openTab, stemLength } from "./util.js";
+import { newTab } from "./tabs.js";
+import { K, basename, clickLink, copyText, dirname, fmtDateFull, fmtSize, h, isInside, join, kindLabel, mod, openTab, stemLength, store } from "./util.js";
 
 export const selected = selectedEntries;
 const one = () => (state.selection.size === 1 ? selected()[0] : null);
@@ -15,7 +16,7 @@ const MAX_TABS = 12; // opening more at once is almost certainly a mistake
 export function open(entry, e = {}) {
   if (!entry) return;
   if (entry.kind === "dir") {
-    if (mod(e)) return openTab(folderUrl(entry.path));
+    if (mod(e)) return newTab(entry.path);
     return navigate(entry.path);
   }
   openInNewTab(entry);
@@ -27,12 +28,15 @@ export function openSelected() {
   const files = items.filter((i) => i.kind !== "dir");
   files.slice(0, MAX_TABS).forEach(openInNewTab);
   if (dirs.length === 1 && !files.length) navigate(dirs[0].path);
-  else dirs.slice(0, MAX_TABS).forEach(openInNewTab);
+  else openSeveralInTabs(dirs);
   if (files.length > MAX_TABS) toast(`Opened the first ${MAX_TABS} of ${files.length} files`);
 }
 
-export const openInNewTab = (entry) => openTab(entryUrl(entry));
-export const openSeveralInTabs = (items) => items.slice(0, MAX_TABS).forEach(openInNewTab);
+/** A folder opens in a tab of this window, a file in the viewer's browser tab. */
+export const openInNewTab = (entry, activate = true) =>
+  (entry.kind === "dir" ? newTab(entry.path, { activate }) : openTab(entryUrl(entry)));
+export const openInBrowserTab = (entry) => openTab(entryUrl(entry));
+export const openSeveralInTabs = (items) => items.slice(0, MAX_TABS).forEach((it, i) => openInNewTab(it, i === 0));
 export const edit = (entry) => openTab(editorUrl(entry.path));
 export const headTail = (entry, mode) => openTab(tailUrl(entry.path, mode));
 
@@ -138,10 +142,29 @@ export async function remove(items = selected()) {
 
 // ---------------------------------------------------------------- clipboard, move/copy
 
+const CLIP = "clipboard";
+
+function setClipboard(cb) {
+  state.clipboard = cb;
+  store.set(CLIP, cb);
+  emit("clipboard");
+}
+
+/** The clipboard is shared by every browser tab of this server, so Copy in one and Paste in another. */
+export function shareClipboard() {
+  const read = () => {
+    const cb = store.get(CLIP, null);
+    state.clipboard = cb?.host === state.host ? cb : null;
+  };
+  read();
+  addEventListener("storage", (e) => {
+    if (e.key === store.key(CLIP)) { read(); emit("clipboard"); }
+  });
+}
+
 export function copyItems(op = "copy", items = selected()) {
   if (!items.length) return;
-  state.clipboard = { op, paths: items.map((i) => i.path) };
-  emit("clipboard");
+  setClipboard({ op, paths: items.map((i) => i.path), host: state.host });
   toast(`${op === "move" ? "Cut" : "Copied"} ${items.length} item(s) — paste with ${K.mod}V`, { timeout: 2000 });
 }
 
@@ -149,7 +172,7 @@ export async function paste(dest = state.path) {
   const cb = state.clipboard;
   if (!cb) return;
   await transfer(cb.op, cb.paths, dest);
-  if (cb.op === "move") { state.clipboard = null; emit("clipboard"); }
+  if (cb.op === "move") setClipboard(null);
 }
 
 export async function transfer(op, paths, dest) {
