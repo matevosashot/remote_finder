@@ -1,6 +1,7 @@
 // App shell: toolbar, breadcrumbs, view switching, preview pane, status bar, bootstrap.
 import * as A from "./actions.js";
 import { get } from "./api.js";
+import { panelEdge } from "./colresize.js";
 import { modal } from "./dialogs.js";
 import { backgroundMenu, crumbMenu, itemMenu } from "./contextmenu.js";
 import { ICONS } from "./icons.js";
@@ -54,13 +55,15 @@ function buildShell() {
   el.viewHost = h("div", { class: "view-host" });
   el.pane = h("aside", { class: "preview-pane", hidden: true });
   el.more = h("div", { class: "more-bar", hidden: true });
-  el.content = h("div", { class: "content" }, h("div", { class: "view-col" }, el.viewHost, el.more), el.pane);
+  el.content = h("div", { class: "content" }, h("div", { class: "view-col" }, el.viewHost, el.more),
+    panelEdge(el.pane, "pane.previewWidth", { side: "left", min: 220, max: () => el.content.getBoundingClientRect().width - 260 }), el.pane);
   el.workspace = h("div", { class: "workspace dock-bottom" }, el.content);
   el.statusL = h("span", {});
   el.statusR = h("span", {});
   const gear = h("button", { class: "status-gear", title: "Settings", html: ICONS.gear, onclick: settingsDialog });
   const status = h("footer", { class: "statusbar" }, gear, el.statusL, h("div", { class: "spacer" }), el.statusR);
-  document.body.append(h("div", { class: "app" }, toolbar, h("div", { class: "main-area" }, el.sidebar, el.workspace), status));
+  document.body.append(h("div", { class: "app" }, toolbar, h("div", { class: "main-area" },
+    el.sidebar, panelEdge(el.sidebar, "pane.sidebarWidth", { min: 130, max: () => innerWidth * 0.4 }), el.workspace), status));
 }
 
 // ---------------------------------------------------------------- views

@@ -19,7 +19,7 @@ export class ListView {
     this.header = h("div", { class: "list-header" });
     this.scroller = h("div", { class: "list-scroll view-bg", tabindex: "-1" });
     root.append(this.header, this.scroller);
-    this.widths = new ColumnWidths(root, "columns.list");
+    this.widths = new ColumnWidths(root, "columns.list", { scroller: this.scroller });
     this.vl = new VirtualList(this.scroller, { rowHeight: ROW, count: 0, renderRow: (i) => this.row(i) });
     this.scroller.addEventListener("click", (e) => {
       const tri = e.target.closest(".disclosure");

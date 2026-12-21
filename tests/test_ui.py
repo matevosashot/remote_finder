@@ -382,20 +382,56 @@ def col_width(loc):
 
 def test_resize_list_columns(app, fixture_dir):
     header = app.locator(".list-header")
-    kind, size = header.locator(".col-kind"), header.locator(".col-size")
-    w = col_width(kind)
+    cols = ["name", "mtime", "size", "kind"]
+    widths = lambda: [col_width(header.locator(f".col-{k}")) for k in cols]  # noqa: E731
+    before = widths()
     sort = app.evaluate("() => document.querySelector('.list-header .sorted')?.className")
-    drag_by(app, size.locator(".col-grip"), -60)  # the edge left of Kind: Kind grows, the edge follows
-    assert abs(col_width(kind) - (w + 60)) <= 2
+    drag_by(app, header.locator(".col-size .col-grip"), 60)  # the edge right of Size: only Size grows
+    after = widths()
+    assert abs(after[2] - (before[2] + 60)) <= 2
+    assert all(abs(a - b) <= 1 for i, (a, b) in enumerate(zip(after, before)) if i != 2)
     assert app.evaluate("() => document.querySelector('.list-header .sorted')?.className") == sort  # no sort
-    row_kind = item(app, fixture_dir / "hello.py").locator(".col-kind")
-    assert abs(col_width(row_kind) - col_width(kind)) <= 1
+    drag_by(app, header.locator(".col-name .col-grip"), -50)  # the name too: the rest stay as they are
+    assert abs(widths()[0] - (after[0] - 50)) <= 2 and widths()[1:] == after[1:]
+    row_size = item(app, fixture_dir / "hello.py").locator(".col-size")
+    assert abs(col_width(row_size) - col_width(header.locator(".col-size"))) <= 1
+    assert header.locator(".col-kind .col-grip").count() == 1  # the last one too
+    drag_by(app, header.locator(".col-mtime .col-grip"), 400)  # wider than the view
+    scroller = app.locator(".list-scroll")
+    assert scroller.evaluate("e => e.scrollWidth > e.clientWidth")
+    scroller.evaluate("e => e.scrollLeft = 300")  # the header follows the rows sideways
+    app.wait_for_function("() => document.querySelector('.list-header').scrollLeft === 300")
     app.reload()
     expect(item(app, fixture_dir / "hello.py")).to_be_visible()
-    assert abs(col_width(header.locator(".col-kind")) - (w + 60)) <= 2  # remembered
-    header.locator(".col-size .col-grip").dblclick()  # fit Kind to its content
-    assert col_width(header.locator(".col-kind")) < w + 60
-    assert header.locator(".col-kind .col-grip").count() == 0  # the last edge has nothing to its right
+    assert abs(widths()[2] - (before[2] + 60)) <= 2  # remembered
+    assert abs(widths()[1] - (after[1] + 400)) <= 2
+    header.locator(".col-mtime .col-grip").dblclick()  # fit the date to its content
+    assert col_width(header.locator(".col-mtime")) < after[1]
+    assert not scroller.evaluate("e => e.scrollWidth > e.clientWidth")
+
+
+def test_resize_sidebar_and_preview(app, fixture_dir):
+    sidebar, pane = app.locator(".sidebar"), app.locator("aside.preview-pane")
+    w = col_width(sidebar)
+    drag_by(app, app.locator(".panel-edge-right"), 70)
+    assert abs(col_width(sidebar) - (w + 70)) <= 1
+    expect(app.locator(".panel-edge-left")).to_be_hidden()  # no edge while the preview is closed
+    item(app, fixture_dir / "data.json").click()
+    app.click('[data-btn="preview"]')
+    p = col_width(pane)
+    drag_by(app, app.locator(".panel-edge-left"), -100)  # the preview's left edge, dragged left
+    assert abs(col_width(pane) - (p + 100)) <= 1
+    app.reload()
+    item(app, fixture_dir / "data.json").click()
+    if not pane.is_visible():
+        app.click('[data-btn="preview"]')
+    expect(pane).to_be_visible()
+    assert abs(col_width(sidebar) - (w + 70)) <= 1 and abs(col_width(pane) - (p + 100)) <= 1
+    box = app.locator(".panel-edge-left").bounding_box()
+    app.mouse.dblclick(box["x"], box["y"] + 100)  # back to the default
+    assert abs(col_width(pane) - p) <= 1
+    app.click('[data-btn="preview"]')  # the preview setting is the server's; leave it off
+    expect(pane).to_be_hidden()
 
 
 def test_file_server_here(app, fixture_dir):
@@ -907,6 +943,7 @@ def test_disk_usage_page(ctx, server, app, tmp_path):
     expect(x).to_be_visible()
 
     items = page.locator(".du-list .list-header .col-items")
-    w = col_width(items)
-    drag_by(page, page.locator(".du-list .list-header .col-size .col-grip"), -40)
-    assert abs(col_width(items) - (w + 40)) <= 2
+    name, w = page.locator(".du-list .list-header .col-name"), col_width(items)
+    n = col_width(name)
+    drag_by(page, page.locator(".du-list .list-header .col-items .col-grip"), 40)
+    assert abs(col_width(items) - (w + 40)) <= 2 and abs(col_width(name) - n) <= 1

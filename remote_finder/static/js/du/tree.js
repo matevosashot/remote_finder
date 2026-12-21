@@ -38,7 +38,7 @@ export class TreeList {
     this.header = h("div", { class: "list-header" });
     this.scroller = h("div", { class: "list-scroll view-bg" });
     host.append(this.header, this.scroller);
-    this.widths = new ColumnWidths(host, "columns.du", { minFlex: 150 });
+    this.widths = new ColumnWidths(host, "columns.du", { scroller: this.scroller, minFlex: 150 });
     this.vl = new VirtualList(this.scroller, { rowHeight: ROW, count: 0, renderRow: (i) => this.row(i) });
     this.scroller.addEventListener("mouseleave", () => this.cb.onHover(null));
     this.renderHeader();
